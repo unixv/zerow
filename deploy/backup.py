@@ -14,7 +14,7 @@ def backup(db, keep=7):
     db = Path(db)
     if not db.is_file():
         raise FileNotFoundError(f"Database does not exist: {db}")
-    dest = db.parent / "backups"
+    dest = db.parent / "frontier-backups"
     dest.mkdir(mode=0o700, parents=True, exist_ok=True)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
     final = dest / f"zerow-{timestamp}.sqlite3"
@@ -47,7 +47,7 @@ def backup(db, keep=7):
 
 if __name__ == "__main__":
     try:
-        print(backup(os.environ.get("ZEROW_DB", "/opt/zerow/data/atrium.sqlite3")))
+        print(backup(os.environ.get("FRONTIER_DB", "/opt/zerow/data/frontier.sqlite3")))
     except (OSError, sqlite3.Error, RuntimeError) as exc:
         print(f"ZeroW backup failed: {exc}", file=sys.stderr)
         sys.exit(1)
