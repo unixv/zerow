@@ -1,6 +1,6 @@
-# FRONTIER — Settlement Command
+# ATRIUM — Settlement Command
 
-Clean replacement of the retired social game. A lightweight browser settlement strategy prototype for Raspberry Pi Zero W.
+The new settlement strategy game retains the ATRIUM public name; it does not restore the retired social game. Internal database, cookie, and environment names remain compatible to preserve existing saves and configuration. A lightweight browser settlement strategy prototype for Raspberry Pi Zero W.
 
 Run: install requirements, set FRONTIER_DB to a writable SQLite path and ZEROW_SECURE_COOKIES=0 for local HTTP only, then python app.py. Visit localhost:8000. Production HTTPS cookies default to Secure. The existing systemd deployment and /health endpoint remain compatible. Old game database and Git history are not imported or erased. New saves live at /opt/zerow/data/frontier.sqlite3.
 
