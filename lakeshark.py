@@ -74,7 +74,7 @@ def request_event(state, action, connect):
         }).encode(), headers={
             "Authorization": "Bearer " + os.environ["LAKESHARK_EVENTS_KEY"],
             "Content-Type": "application/json", "Accept": "application/json",
-            "User-Agent": "FRONTIER/1.0 (+https://atriumgame.fun)",
+            "User-Agent": "ATRIUM/1.0 (+https://atriumgame.fun)",
         })
         with urllib.request.build_opener(NoRedirect()).open(req, timeout=12) as response:
             raw = response.read(MAX_RESPONSE + 1)
