@@ -22,7 +22,7 @@ function renderExecution(){
  if(!x){panel.append(el("p","Choose an order to generate a world event. A successful LakeShark call will show real execution details here."));return;}
  if(!live){panel.append(el("p","Local event applied: "+x.reason));return;}
  const grid=el("div",undefined,"evidence-grid");
- for(const [label,value] of [["Source",x.source],["Latency",x.latency_ms===undefined?"Not returned":x.latency_ms+" ms"],["Input tokens",x.input_tokens??"Not returned"],["Output tokens",x.output_tokens??"Not returned"]]){
+ for(const [label,value] of [["Source",x.source==="known"?"Known Answer (reused)":x.source==="provider"?"AI provider":x.source],["Latency",x.latency_ms===undefined?"Not returned":x.latency_ms+" ms"],["Input tokens",x.input_tokens??"Not returned"],["Output tokens",x.output_tokens??"Not returned"]]){
    const cell=el("div");cell.append(el("small",label),el("strong",value));grid.append(cell);
  }
  panel.append(grid,el("small","Execution ID","run-label"),el("div",x.run_id,"run-id"));

@@ -55,3 +55,16 @@ class GameTests(unittest.TestCase):
         with patch("lakeshark.request_event",return_value=(None,{"mode":"local","reason":"upstream unavailable"})):
             state=self.client.post("/api/action",json={"action":"forage","turn":0}).json
         self.assertEqual(state["execution"]["mode"],"local")
+
+    def test_seed_catalog_matches_every_routine_question(self):
+        import json
+        catalog=json.loads((Path(__file__).resolve().parents[1]/"seeds/world-events.json").read_text())
+        self.assertEqual({r["id"]:r["question"] for r in catalog},lakeshark.ROUTINE_QUESTIONS)
+        self.assertEqual(len({r["question"] for r in catalog}),len(catalog))
+        for row in catalog: lakeshark.validate_event(row["answer"])
+        s=app.initial()
+        for action in app.ACTIONS:
+            self.assertEqual(lakeshark.event_question(s,action),lakeshark.ROUTINE_QUESTIONS[action])
+            self.assertEqual(lakeshark.event_question(dict(s,turn=2),action),lakeshark.ROUTINE_QUESTIONS[action+"-alt"])
+        self.assertEqual(lakeshark.event_question(dict(s,food=0),"forage"),lakeshark.ROUTINE_QUESTIONS["famine"])
+        self.assertNotIn(lakeshark.event_question(dict(s,turn=6),"forage"),lakeshark.ROUTINE_QUESTIONS.values())
