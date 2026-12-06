@@ -2,6 +2,7 @@ import os, json, secrets, hashlib, sqlite3, random
 from pathlib import Path
 from contextlib import closing
 from flask import Flask, request, jsonify, send_from_directory, make_response
+import lakeshark
 
 app = Flask(__name__, static_folder="static")
 app.config["MAX_CONTENT_LENGTH"] = 2048
@@ -15,7 +16,7 @@ EVENTS = [
 ]
 def initial():
     return dict(turn=0,food=24,wood=12,population=4,homes=1,territory=1,log=[],status="active",source="local simulation")
-def advance(s, action):
+def advance(s, action, event=None, evidence=None):
     if s["status"]!="active": raise ValueError("Expedition finished")
     if action not in ACTIONS: raise ValueError("Unknown action")
     food,wood,territory=ACTIONS[action]
@@ -23,13 +24,16 @@ def advance(s, action):
     s=dict(s,turn=s["turn"]+1,food=s["food"]+food,wood=s["wood"]+wood,territory=s["territory"]+territory)
     if action=="build": s["homes"]+=1
     if s["turn"]%3==0 and s["food"]>=12 and s["population"]<s["homes"]*4: s["population"]+=1
-    event=random.Random(s["turn"]*91).choice(EVENTS)
+    event=event if event is not None else random.Random(s["turn"]*91).choice(EVENTS)
+    evidence=evidence or {"mode":"local","reason":"local simulation"}
+    s["source"]=evidence["mode"]
+    s["execution"]=evidence
     s["food"]=max(0,s["food"]-((s["population"]+1)//2)+event["food"])
     s["wood"]=max(0,s["wood"]+event["wood"])
     if s["food"]==0: s["population"]-=1
     if s["population"]<=0: s["status"]="lost"
     elif s["territory"]>=5 and s["homes"]>=3 and s["population"]>=6: s["status"]="won"
-    s["log"]=[dict(turn=s["turn"],action=action,event=event["name"],description=event["description"])]+s["log"][:19]
+    s["log"]=[dict(turn=s["turn"],action=action,event=event["name"],description=event["description"],food=event["food"],wood=event["wood"],severity=event.get("severity","local"),execution=evidence)]+s["log"][:19]
     return s
 def connect():
     DB.parent.mkdir(parents=True,exist_ok=True)
@@ -41,7 +45,7 @@ def token():
     if len(raw)!=64 or any(c not in "0123456789abcdef" for c in raw): return None
     return hashlib.sha256(raw.encode()).hexdigest()
 def respond(s,raw=None):
-    r=make_response(jsonify(s))
+    r=make_response(jsonify({**s,"ai_configured":lakeshark.configured()}))
     r.headers["Cache-Control"]="no-store"
     if raw: r.set_cookie("frontier_save",raw,httponly=True,samesite="Strict",secure=os.environ.get("ZEROW_SECURE_COOKIES","1")=="1",max_age=2592000)
     return r
@@ -64,13 +68,20 @@ def action():
     if not isinstance(data,dict) or type(data.get("turn")) is not int or not isinstance(data.get("action"),str): return jsonify(error="Invalid action"),400
     key=token()
     raw=None
+    # Validate the order before spending any provider budget.
+    with closing(connect()) as con:
+        row=con.execute("SELECT state FROM saves WHERE token=?",(key,)).fetchone() if key else None
+    s=json.loads(row[0]) if row else initial()
+    if data["turn"]!=s["turn"]: return jsonify(error="State changed; reload your game"),409
+    try: advance(s,data["action"])
+    except ValueError as e: return jsonify(error=str(e)),400
+    # Never hold a SQLite write lock across network I/O.
+    event,evidence=lakeshark.request_event(s,data["action"],connect)
+    new=advance(s,data["action"],event,evidence)
     with closing(connect()) as con:
         con.execute("BEGIN IMMEDIATE")
-        row=con.execute("SELECT state FROM saves WHERE token=?",(key,)).fetchone() if key else None
-        s=json.loads(row[0]) if row else initial()
-        if data["turn"]!=s["turn"]: return jsonify(error="State changed; reload your game"),409
-        try: new=advance(s,data["action"])
-        except ValueError as e: return jsonify(error=str(e)),400
+        current=con.execute("SELECT state FROM saves WHERE token=?",(key,)).fetchone() if key else None
+        if current!=row: return jsonify(error="State changed; reload your game"),409
         if not row:
             raw=secrets.token_hex(32)
             key=hashlib.sha256(raw.encode()).hexdigest()

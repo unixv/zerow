@@ -1,4 +1,6 @@
 import tempfile, unittest
+from unittest.mock import patch
+import lakeshark
 from pathlib import Path
 import app
 class GameTests(unittest.TestCase):
@@ -26,3 +28,30 @@ class GameTests(unittest.TestCase):
         with self.assertRaises(ValueError): app.advance(s,"build")
     def test_health(self):
         self.assertEqual(self.client.get("/health").json["game"],"frontier")
+
+    def test_live_event_affects_game_and_evidence(self):
+        event={"name":"Harvest windfall","description":"A fresh crop arrives.","food":5,"wood":2,"severity":"low"}
+        evidence={"mode":"lakeshark","run_id":"c4af1f08-dab3-49cd-859b-5d40592d4c01","source":"provider","latency_ms":4417}
+        with patch("lakeshark.request_event",return_value=(event,evidence)):
+            state=self.client.post("/api/action",json={"action":"forage","turn":0}).json
+        self.assertEqual(state["food"],36)
+        self.assertEqual(state["wood"],14)
+        self.assertEqual(state["execution"],evidence)
+        self.assertEqual(self.client.get("/api/state").json["execution"],evidence)
+    def test_invalid_order_does_not_call_provider(self):
+        with patch("lakeshark.request_event") as call:
+            self.client.post("/api/action",json={"action":"hack","turn":0})
+            call.assert_not_called()
+    def test_event_validation(self):
+        valid={"name":"Frost","description":"Cold weather.","food":-5,"wood":0,"severity":"medium"}
+        self.assertEqual(lakeshark.validate_event(valid),valid)
+        for bad in ({**valid,"food":True},{**valid,"wood":6},{**valid,"population":4},{**valid,"severity":"unknown"}):
+            with self.assertRaises(ValueError): lakeshark.validate_event(bad)
+    def test_budget_persists(self):
+        with patch.dict("os.environ",{"FRONTIER_AI_DAILY_LIMIT":"1"}):
+            self.assertTrue(lakeshark.reserve(app.connect))
+            self.assertFalse(lakeshark.reserve(app.connect))
+    def test_fallback_labeled(self):
+        with patch("lakeshark.request_event",return_value=(None,{"mode":"local","reason":"upstream unavailable"})):
+            state=self.client.post("/api/action",json={"action":"forage","turn":0}).json
+        self.assertEqual(state["execution"]["mode"],"local")

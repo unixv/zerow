@@ -4,7 +4,7 @@ Clean replacement of the retired social game. A lightweight browser settlement s
 
 Run: install requirements, set FRONTIER_DB to a writable SQLite path and ZEROW_SECURE_COOKIES=0 for local HTTP only, then python app.py. Visit localhost:8000. Production HTTPS cookies default to Secure. The existing systemd deployment and /health endpoint remain compatible. Old game database and Git history are not imported or erased. New saves live at /opt/zerow/data/frontier.sqlite3.
 
-Current playable loop: gather food, harvest wood, explore, build, trade, survive daily events, and reach the settlement objective. Browser cookie identifies an anonymous isolated save; no legacy accounts. This is an explicitly local simulation, not a live AI integration.
+Current playable loop: gather food, harvest wood, explore, build, trade, survive daily events, and reach the settlement objective. Browser cookie identifies an anonymous isolated save; no legacy accounts. World events can use the production LakeShark Question API; unavailable or rejected responses use explicitly labeled local events. The inspector displays only returned run IDs, sources, latency and token counts. Live device execution requires verification.
 
 ## LakeShark showcase release gates
 
@@ -19,3 +19,6 @@ Current playable loop: gather food, harvest wood, explore, build, trade, survive
 python -m unittest discover -s tests -v
 
 GitHub Actions runs unit and Chromium playtests; inspect exact-head checks and 1280/390/320 screenshots before merging. Public Pi deployment is not proven by CI alone.
+
+## Live world events on Pi
+The existing systemd drop-in can load /etc/zerow/lakeshark.env (root-owned, mode 0600). Use LAKESHARK_API_URL=https://lakeshark.dev/api/answers/v1/questions and LAKESHARK_EVENTS_KEY. No keys in Git or browser. Optional FRONTIER_AI_DAILY_LIMIT defaults to 60 attempts per UTC day (0 disables requests; hard ceiling 500). A persisted global budget, three-second pacing, one in-flight request, bounded socket timeout, no automatic retries, no redirects, and bounded response length protect the device and provider. Any invalid event or upstream failure falls back locally. The game accepts only the exact five event fields and integer resource effects between -5 and 5; LakeShark never writes game state. Network requests occur outside the SQLite write transaction, with optimistic state checks before commit. Other AnswerSets are not connected in this release. Run the unit suite and browser playtest before merge. On the Pi, check systemctl status zerow and issue a game order; confirm the inspector shows an actual run ID, and compare it with LakeShark execution history. Do not interpret local fallback as provider reuse.
