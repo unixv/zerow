@@ -1,0 +1,123 @@
+[
+  {
+    "id": "famine",
+    "question": "ATRIUM routine event: emergency ration shortage",
+    "answer": {
+      "name": "Wild roots",
+      "description": "Settlers find edible roots near the camp and stretch the remaining rations.",
+      "food": 3,
+      "wood": 0,
+      "severity": "medium"
+    }
+  },
+  {
+    "id": "forage",
+    "question": "ATRIUM routine event: berry picking expedition",
+    "answer": {
+      "name": "Berry thicket",
+      "description": "Foragers discover a sheltered patch of ripe berries.",
+      "food": 3,
+      "wood": 0,
+      "severity": "low"
+    }
+  },
+  {
+    "id": "harvest",
+    "question": "ATRIUM routine event: woodland timber collection",
+    "answer": {
+      "name": "Fallen cedar",
+      "description": "A fallen cedar offers useful dry timber.",
+      "food": 0,
+      "wood": 4,
+      "severity": "low"
+    }
+  },
+  {
+    "id": "explore",
+    "question": "ATRIUM routine event: hillside reconnaissance",
+    "answer": {
+      "name": "Abandoned waystation",
+      "description": "Scouts discover a ruined shelter with salvageable supplies.",
+      "food": 1,
+      "wood": 2,
+      "severity": "low"
+    }
+  },
+  {
+    "id": "build",
+    "question": "ATRIUM routine event: village construction work",
+    "answer": {
+      "name": "Reclaimed beams",
+      "description": "Builders salvage sound beams from a collapsed shelter.",
+      "food": 0,
+      "wood": 3,
+      "severity": "low"
+    }
+  },
+  {
+    "id": "trade",
+    "question": "ATRIUM routine event: merchant caravan barter",
+    "answer": {
+      "name": "Generous merchant",
+      "description": "A merchant shares provisions after a successful trade.",
+      "food": 2,
+      "wood": 0,
+      "severity": "low"
+    }
+  },
+  {
+    "id": "forage-alt",
+    "question": "ATRIUM routine event: orchard fruit gathering",
+    "answer": {
+      "name": "Spoiled basket",
+      "description": "Part of the day's fruit spoils in unexpected heat.",
+      "food": -2,
+      "wood": 0,
+      "severity": "medium"
+    }
+  },
+  {
+    "id": "harvest-alt",
+    "question": "ATRIUM routine event: forest clearing labor",
+    "answer": {
+      "name": "Splintered tools",
+      "description": "Damaged tools cost a little timber to replace.",
+      "food": 0,
+      "wood": -2,
+      "severity": "medium"
+    }
+  },
+  {
+    "id": "explore-alt",
+    "question": "ATRIUM routine event: riverbank expedition",
+    "answer": {
+      "name": "River crossing",
+      "description": "Scouts spend extra rations crossing a swollen stream.",
+      "food": -2,
+      "wood": 0,
+      "severity": "medium"
+    }
+  },
+  {
+    "id": "build-alt",
+    "question": "ATRIUM routine event: homestead carpentry",
+    "answer": {
+      "name": "Helping hands",
+      "description": "Neighbors share a meal while the new home takes shape.",
+      "food": 2,
+      "wood": 0,
+      "severity": "low"
+    }
+  },
+  {
+    "id": "trade-alt",
+    "question": "ATRIUM routine event: roadside market exchange",
+    "answer": {
+      "name": "Traveling carpenter",
+      "description": "A traveling carpenter contributes spare lumber.",
+      "food": 0,
+      "wood": 2,
+      "severity": "low"
+    }
+  }
+]

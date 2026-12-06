@@ -11,6 +11,36 @@ API = "https://lakeshark.dev/api/answers/v1/questions"
 LOCK = threading.Lock()
 MAX_RESPONSE = 32768
 
+# Stable scenario keys match approved LakeShark Knowledge questions exactly.
+ROUTINE_QUESTIONS = {
+    "famine": "ATRIUM routine event: emergency ration shortage",
+    "forage": "ATRIUM routine event: berry picking expedition",
+    "harvest": "ATRIUM routine event: woodland timber collection",
+    "explore": "ATRIUM routine event: hillside reconnaissance",
+    "build": "ATRIUM routine event: village construction work",
+    "trade": "ATRIUM routine event: merchant caravan barter",
+    "forage-alt": "ATRIUM routine event: orchard fruit gathering",
+    "harvest-alt": "ATRIUM routine event: forest clearing labor",
+    "explore-alt": "ATRIUM routine event: riverbank expedition",
+    "build-alt": "ATRIUM routine event: homestead carpentry",
+    "trade-alt": "ATRIUM routine event: roadside market exchange"
+}
+
+
+def event_question(state, action):
+    # Periodic novel events carry material state in the question itself, not
+    # just caller context. Routine results have bounded, reviewed effects.
+    if (state["turn"] + 1) % 7 == 0:
+        return ("Invent a novel settlement incident: day %d, provisions %d, timber %d, "
+                "settlers %d, dwellings %d, regions %d, order %s." %
+                (state["turn"] + 1, state["food"], state["wood"], state["population"],
+                 state["homes"], state["territory"], action))
+    if state["food"] <= (state["population"] + 1) // 2 + 5:
+        return ROUTINE_QUESTIONS["famine"]
+    variant = "-alt" if (state["turn"] // 2) % 2 else ""
+    return ROUTINE_QUESTIONS[action + variant]
+
+
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -69,7 +99,7 @@ def request_event(state, action, connect):
         context["recent_events"] = [item["event"][:80] for item in state["log"][:3]]
         # State is server-derived; no player text or identity is sent.
         req = urllib.request.Request(API, data=json.dumps({
-            "question": "Generate a world event for the supplied settlement state.",
+            "question": event_question(state, action),
             "context": context, "idempotency_key": str(uuid.uuid4()),
         }).encode(), headers={
             "Authorization": "Bearer " + os.environ["LAKESHARK_EVENTS_KEY"],
