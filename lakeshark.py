@@ -4,12 +4,22 @@ import json
 import os
 import threading
 import time
+import urllib.error
 import urllib.request
 import uuid
 
 API = "https://lakeshark.dev/api/answers/v1/questions"
 LOCK = threading.Lock()
 MAX_RESPONSE = 32768
+DEFAULT_TIMEOUT_SECONDS = 90
+
+
+def request_timeout():
+    """Bound the socket wait below the public edge request window."""
+    try:
+        return min(100, max(30, int(os.environ.get("LAKESHARK_TIMEOUT_SECONDS", str(DEFAULT_TIMEOUT_SECONDS)))))
+    except ValueError:
+        return DEFAULT_TIMEOUT_SECONDS
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -76,7 +86,7 @@ def request_event(state, action, connect):
             "Content-Type": "application/json", "Accept": "application/json",
             "User-Agent": "ATRIUM/1.0 (+https://atriumgame.fun)",
         })
-        with urllib.request.build_opener(NoRedirect()).open(req, timeout=12) as response:
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=request_timeout()) as response:
             raw = response.read(MAX_RESPONSE + 1)
         if len(raw) > MAX_RESPONSE:
             raise ValueError("oversized response")
@@ -89,13 +99,22 @@ def request_event(state, action, connect):
         if not isinstance(source, str) or not source or len(source) > 40:
             raise ValueError("missing source")
         evidence = {"mode": "lakeshark", "run_id": run_id, "source": source}
-        for field in ("latency_ms", "input_tokens", "output_tokens"):
+        for field in ("latency_ms", "input_tokens", "output_tokens", "provider_calls"):
             value = body.get(field)
             if type(value) is int and 0 <= value <= 10000000:
                 evidence[field] = value
         return event, evidence
+    except urllib.error.HTTPError as exc:
+        return None, {"mode": "local", "reason": f"LakeShark HTTP {exc.code}"}
+    except TimeoutError:
+        return None, {"mode": "local", "reason": "LakeShark request timed out"}
+    except urllib.error.URLError as exc:
+        reason = "LakeShark request timed out" if isinstance(exc.reason, TimeoutError) else "LakeShark connection failed"
+        return None, {"mode": "local", "reason": reason}
+    except (ValueError, KeyError, TypeError):
+        return None, {"mode": "local", "reason": "invalid LakeShark response"}
     except Exception:
         # Never return raw upstream data or retry an uncertain request.
-        return None, {"mode": "local", "reason": "upstream unavailable or invalid output"}
+        return None, {"mode": "local", "reason": "LakeShark integration failed"}
     finally:
         LOCK.release()
