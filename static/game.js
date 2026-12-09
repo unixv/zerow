@@ -10,7 +10,7 @@ $("log").replaceChildren();if(!state.log.length)$("log").append(el("p","The expe
 if(state.status!=="active")$("notice").textContent=state.status==="won"?"Settlement established. Expedition successful.":"The settlement has fallen. Begin a new expedition.";
 $("reset").disabled=busy;}
 async function api(path,body){const r=await fetch(path,body===undefined?{cache:"no-store"}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;}
-async function move(action){if(busy)return;busy=true;$("notice").textContent="Resolving the next day…";render();try{const before=state;state=await api("/api/action",{action,turn:state.turn});lastChange={before,action};$("notice").textContent=""}catch(e){$("notice").textContent=e.message;try{state=await api("/api/state")}catch(_){}}finally{busy=false;render()}}
+async function move(action){if(busy)return;busy=true;$("notice").textContent=state.ai_configured?"LakeShark is resolving the next day. New scenarios may take longer to learn.":"Resolving the next day…";render();try{const before=state;state=await api("/api/action",{action,turn:state.turn});lastChange={before,action};$("notice").textContent=""}catch(e){$("notice").textContent=e.message;try{state=await api("/api/state")}catch(_){}}finally{busy=false;render()}}
 $("reset").onclick=async()=>{if(!state||busy||!confirm("Start a new expedition and discard this save?"))return;busy=true;render();try{state=await api("/api/reset",{});lastChange=null;$("notice").textContent=""}catch(e){$("notice").textContent=e.message}finally{busy=false;render()}};
 api("/api/state").then(s=>{state=s;render()}).catch(e=>{$("notice").textContent=e.message});
 
@@ -22,7 +22,7 @@ function renderExecution(){
  if(!x){panel.append(el("p","Choose an order to generate a world event. A successful LakeShark call will show real execution details here."));return;}
  if(!live){panel.append(el("p","Local event applied: "+x.reason));return;}
  const grid=el("div",undefined,"evidence-grid");
- for(const [label,value] of [["Source",x.source],["Latency",x.latency_ms===undefined?"Not returned":x.latency_ms+" ms"],["Input tokens",x.input_tokens??"Not returned"],["Output tokens",x.output_tokens??"Not returned"]]){
+ for(const [label,value] of [["Source",x.source],["Latency",x.latency_ms===undefined?"Not returned":x.latency_ms+" ms"],["AI calls",x.provider_calls??"Not returned"],["Input tokens",x.input_tokens??"Not returned"],["Output tokens",x.output_tokens??"Not returned"]]){
    const cell=el("div");cell.append(el("small",label),el("strong",value));grid.append(cell);
  }
  panel.append(grid,el("small","Execution ID","run-label"),el("div",x.run_id,"run-id"));
