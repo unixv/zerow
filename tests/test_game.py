@@ -29,6 +29,12 @@ class GameTests(unittest.TestCase):
     def test_health(self):
         self.assertEqual(self.client.get("/health").json["game"],"frontier")
 
+    def test_entrypoint_does_not_reuse_stale_game_assets(self):
+        response=self.client.get("/")
+        self.assertEqual(response.headers["Cache-Control"],"no-store")
+        self.assertIn(b"game.js?v=world-events-v2",response.data)
+        self.assertIn(b"style.css?v=world-events-v2",response.data)
+
     def test_fallbacks_do_not_repeat_recent_events(self):
         state=app.initial()
         for _ in range(15):
