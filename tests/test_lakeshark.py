@@ -65,6 +65,15 @@ class AdapterTests(unittest.TestCase):
         self.assertNotIn("upstream_code", evidence)
         self.assertNotIn("private-test-token", json.dumps(evidence))
 
+    def test_answers_error_header_and_run_id_are_preserved(self):
+        headers={"X-LakeShark-Provider-Error": "provider_response_invalid",
+                 "X-LakeShark-Run-Id": "c4af1f08-dab3-49cd-859b-5d40592d4c01"}
+        error = urllib.error.HTTPError(lakeshark.API, 424, "failed", headers,
+                                      io.BytesIO(b'{"detail":"selected provider could not answer"}'))
+        _, evidence = self.invoke(error=error)
+        self.assertEqual(evidence["upstream_code"], "provider_response_invalid")
+        self.assertEqual(evidence["run_id"], headers["X-LakeShark-Run-Id"])
+
     def test_invalid_event_and_contract_have_distinct_reasons(self):
         for body, reason in [(response_body(actions=[{"type": "unsafe"}]), "unexpected_response_contract"),
                              (response_body(answer_value={**EVENT, "food": 99}), "invalid_event"),

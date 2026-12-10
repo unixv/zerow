@@ -19,6 +19,7 @@ SAFE_UPSTREAM_CODES = frozenset({
     "provider_auth_failed", "provider_rate_limited", "provider_request_rejected",
     "provider_endpoint_or_model_not_found", "provider_upstream_unavailable",
     "provider_generation_failed", "provider_output_contract_failed",
+    "provider_egress_blocked",
     "quota_exceeded", "quota_unavailable",
 })
 
@@ -51,6 +52,9 @@ def failure(code, started, request_id, **details):
 def upstream_code(error):
     # Inspect only bounded JSON and expose only exact known codes.
     try:
+        header = error.headers.get("X-LakeShark-Provider-Error") if error.headers else None
+        if isinstance(header, str) and header in SAFE_UPSTREAM_CODES:
+            return header
         body = json.loads(error.read(MAX_RESPONSE + 1))
         detail = body.get("detail") if isinstance(body, dict) else None
         code = detail.get("code") if isinstance(detail, dict) else detail
@@ -177,6 +181,11 @@ def request_event(state, action, connect):
         return event, evidence
     except urllib.error.HTTPError as exc:
         details = {"http_status": exc.code}
+        run_id = exc.headers.get("X-LakeShark-Run-Id") if exc.headers else None
+        try:
+            details["run_id"] = str(uuid.UUID(run_id))
+        except (ValueError, TypeError, AttributeError):
+            pass
         code = upstream_code(exc)
         if code:
             details["upstream_code"] = code
