@@ -34,6 +34,7 @@ class GameTests(unittest.TestCase):
         self.assertEqual(response.headers["Cache-Control"],"no-store")
         self.assertIn(b"game.js?v=world-events-v2",response.data)
         self.assertIn(b"style.css?v=world-events-v2",response.data)
+        response.close()
 
     def test_fallbacks_do_not_repeat_recent_events(self):
         state=app.initial()
