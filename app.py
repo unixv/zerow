@@ -62,7 +62,10 @@ def respond(s,raw=None):
     if raw: r.set_cookie("frontier_save",raw,httponly=True,samesite="Strict",secure=os.environ.get("ZEROW_SECURE_COOKIES","1")=="1",max_age=2592000)
     return r
 @app.get("/")
-def index(): return send_from_directory("static","index.html")
+def index():
+    response=send_from_directory("static","index.html",max_age=0)
+    response.headers["Cache-Control"]="no-store"
+    return response
 @app.get("/health")
 def health(): return jsonify(ok=True,game="frontier",version="world-events-v2")
 @app.get("/api/state")

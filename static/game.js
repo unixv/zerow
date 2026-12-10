@@ -57,8 +57,8 @@ function orderReason(key){return key==="build"&&state.wood<10?"Requires 10 timbe
 function orderPreview(key){
  const effects={forage:[9,0],harvest:[0,8],explore:[-3,0],build:[0,-10],trade:[6,-4]}[key];
  const grows=(state.turn+1)%3===0&&state.food+effects[0]>=12&&state.population<(state.homes+(key==="build"?1:0))*4;
- const food=effects[0]-Math.ceil((state.population+(grows?1:0))/2);
- return signed(food)+" food"+(effects[1]?" / "+signed(effects[1])+" timber":"")+(key==="explore"?" / +1 territory":key==="build"?" / +1 home":"")+" before events";
+ const remaining=Math.max(0,state.food+effects[0]-Math.ceil((state.population+(grows?1:0))/2)),food=remaining-state.food;
+ return signed(food)+" food"+(effects[1]?" / "+signed(effects[1])+" timber":"")+(key==="explore"?" / +1 territory":key==="build"?" / +1 home":"")+" before events"+(remaining===0?" · starvation risk":"");
 }
 const terrainNames=["Settlement camp","River meadow","Pine woodland","Northern ridge","Open grassland"];
 function renderMap(){
@@ -66,7 +66,7 @@ function renderMap(){
  for(let i=0;i<15;i++){
   const visible=i<state.territory,t=el("button",undefined,"tile"+(visible?"":" fog")+(i===selectedRegion?" selected":""));
   t.type="button";t.disabled=!visible;
-  const homes=visible?Math.floor(state.homes/state.territory)+(i<state.homes%state.territory?1:0):0;
+  const homes=visible&&i===0?state.homes:0;
   t.append(el("span",visible?(homes?"⌂":i%3===0?"▲":"✦"):"·","terrain-icon"));
   if(visible){t.append(el("small",homes?homes+" home"+(homes===1?"":"s"):"Surveyed"));t.setAttribute("aria-label","Territory "+(i+1)+": "+terrainNames[i%terrainNames.length]+(homes?", "+homes+" homes":""));t.setAttribute("aria-pressed",i===selectedRegion?"true":"false");t.onclick=()=>{selectedRegion=i;renderMap();};}
   else t.setAttribute("aria-label","Unexplored territory "+(i+1));
