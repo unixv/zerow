@@ -11,11 +11,26 @@ flock -n 9 || exit 0
 # Git and pip always run as the unprivileged app owner.
 as_user() { runuser -u "$USER_NAME" -- "$@"; }
 
+cleanup_unmatched_updater() {
+  # Only retire the separate app's timer when its target is absent and this
+  # game's own update timer is already enabled. Keep installed Atrium apps alone.
+  if systemctl is-enabled --quiet zerow-update.timer \
+    && ! systemctl cat atrium.service >/dev/null 2>&1 \
+    && [[ -f /usr/local/sbin/atrium-update ]] \
+    && grep -qF 'REPO="unixv/atrium"' /usr/local/sbin/atrium-update \
+    && systemctl is-enabled --quiet atrium-update.timer; then
+    systemctl disable --now atrium-update.timer
+    systemctl reset-failed atrium-update.service 2>/dev/null || true
+    echo "Disabled unmatched Atrium updater; the enabled Zero W timer owns this game."
+  fi
+}
+
 as_user git -C "$APP" fetch --quiet origin main
 latest=$(as_user git -C "$APP" rev-parse refs/remotes/origin/main)
 previous=$(as_user git -C "$APP" rev-parse HEAD)
 
 if [[ "$latest" == "$previous" ]] && systemctl is-active --quiet zerow.service; then
+  cleanup_unmatched_updater
   exit 0
 fi
 
@@ -54,6 +69,7 @@ for _ in 1 2 3 4 5; do
 done
 
 if [[ "$healthy" == true ]]; then
+  cleanup_unmatched_updater
   echo "Deployed $latest successfully"
   exit 0
 fi
