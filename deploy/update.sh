@@ -19,6 +19,20 @@ if [[ "$latest" == "$previous" ]] && systemctl is-active --quiet zerow.service; 
   exit 0
 fi
 
+# Preserve local tracked modifications instead of silently erasing them.
+if ! as_user git -C "$APP" diff-index --quiet HEAD --; then
+  echo "Tracked files have local changes; deployment stopped without replacing them." >&2
+  exit 1
+fi
+
+# Test the proposed checkout before touching the live files or spending AI budget.
+stage=$(mktemp -d /tmp/zerow-check.XXXXXXXX)
+trap 'rm -rf "$stage"' EXIT
+chmod 755 "$stage"
+as_user git -C "$APP" archive "$latest" | tar -x -C "$stage"
+as_user env LAKESHARK_EVENTS_KEY= LAKESHARK_API_URL= PYTHONDONTWRITEBYTECODE=1 \
+  PYTHONPATH="$stage" "$APP/.venv/bin/python" -m unittest discover -s "$stage/tests" -v
+
 echo "Deploying Zero W: $previous -> $latest"
 as_user git -C "$APP" reset --hard "$latest"
 
@@ -29,7 +43,7 @@ if ! as_user "$APP/.venv/bin/python" -m pip install -q -r "$APP/requirements.txt
   exit 1
 fi
 
-systemctl restart zerow.service
+systemctl restart zerow.service || true
 healthy=false
 for _ in 1 2 3 4 5; do
   if systemctl is-active --quiet zerow.service && curl --fail --silent --max-time 3 -o /dev/null http://127.0.0.1:8000/health; then

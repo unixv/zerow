@@ -22,3 +22,36 @@ GitHub Actions runs unit and Chromium playtests; inspect exact-head checks and 1
 
 ## Live world events on Pi
 The existing systemd drop-in can load /etc/zerow/lakeshark.env (root-owned, mode 0600). Use LAKESHARK_API_URL=https://lakeshark.dev/api/answers/v1/questions and LAKESHARK_EVENTS_KEY. No keys in Git or browser. Optional FRONTIER_AI_DAILY_LIMIT defaults to 60 attempts per UTC day (0 disables requests; hard ceiling 500). A persisted global budget, three-second pacing, one in-flight request, bounded socket timeout, no automatic retries, no redirects, and bounded response length protect the device and provider. Any invalid event or upstream failure falls back locally. The game accepts only the exact five event fields and integer resource effects between -5 and 5; LakeShark never writes game state. Network requests occur outside the SQLite write transaction, with optimistic state checks before commit. Other AnswerSets are not connected in this release. Run the unit suite and browser playtest before merge. On the Pi, check systemctl status zerow and issue a game order; confirm the inspector shows an actual run ID, and compare it with LakeShark execution history. Do not interpret local fallback as provider reuse.
+
+# World-event reliability and existing Pi installations
+
+The Flask settlement game runs as `zerow.service` from `/opt/zerow/app.py`.
+The `unixv/atrium` release updater targets a different backend/frontend application;
+changing its service name will not update this game.
+
+After pulling a tested release of this repository into the existing checkout, run:
+
+```bash
+sudo bash /opt/zerow/deploy/repair-live-install.sh
+```
+
+This installs the correct Zero W update timer and preserves the existing game
+service, environment, database and save cookies. It disables the unrelated Atrium
+timer only when that application's service is absent. Updates test the proposed
+checkout before deployment, preserve locally modified tracked files, and roll
+back after a failed restart/health check.
+
+World-event requests allow 90 seconds for generation and learning review.
+`FRONTIER_AI_TIMEOUT_SECONDS` optionally sets a timeout between 15 and 95 seconds.
+The request is never automatically retried after an uncertain outcome. A timeout,
+HTTP failure, contract failure or invalid event applies a bounded local event and
+records a distinct safe reason, request ID and elapsed time. Credentials, prompts,
+raw provider responses and exception messages are never logged or displayed.
+Live responses preserve learning status, provider-call count and scoring version.
+
+Event contract: `answer_type` is `json`, `actions` is an empty array, and
+`answer_value` contains exactly `name` (1–80 characters), `description` (1–280),
+integer `food` and `wood` changes in −5…5, and severity `low`, `medium` or `high`.
+The game validates this contract before applying any effect. Fallback events avoid
+the previous two event names. Order previews include food consumption; actual
+order, consumption, event and population changes remain in the saved turn result.
